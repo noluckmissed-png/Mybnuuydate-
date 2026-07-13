@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Will you go on a date with me?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    background: linear-gradient(135deg, #ffe4ec 0%, #fbc7d4 50%, #f8a5c2 100%);
+    background-size: 220% 220%;
+    animation: gradientShift 16s ease infinite;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  @keyframes gradientShift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  /* ---------- Ambient layers: particles, hearts, glow orbs ---------- */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(50px);
+    opacity: 0.35;
+    animation: drift 22s ease-in-out infinite;
+    will-change: transform;
+  }
+  .glow-orb.o1 { width: 260px; height: 260px; background: #ffb6c9; top: -60px; left: -60px; animation-duration: 24s; }
+  .glow-orb.o2 { width: 220px; height: 220px; background: #ff8fab; bottom: -60px; right: -40px; animation-duration: 20s; animation-delay: -6s; }
+  .glow-orb.o3 { width: 180px; height: 180px; background: #fff0f4; top: 40%; right: 10%; animation-duration: 28s; animation-delay: -10s; }
+
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33%      { transform: translate(30px, -25px) scale(1.08); }
+    66%      { transform: translate(-20px, 20px) scale(0.95); }
+  }
+
+  .particle {
+    position: absolute;
+    bottom: -40px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 14px;
+    animation: floatUp linear infinite;
+    will-change: transform, opacity;
+    text-shadow: 0 0 6px rgba(214, 51, 108, 0.25);
+  }
+
+  @keyframes floatUp {
+    0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.9; }
+    50%  { transform: translateY(-52vh) translateX(var(--drift, 20px)) rotate(180deg); }
+    90%  { opacity: 0.7; }
+    100% { transform: translateY(-105vh) translateX(calc(var(--drift, 20px) * -1)) rotate(360deg); opacity: 0; }
+  }
+
+  /* ---------- Card ---------- */
+  .card {
+    position: relative;
+    z-index: 1;
+    background: #fffaf9;
+    background-image: radial-gradient(circle at 85% -10%, rgba(255, 182, 201, 0.35), transparent 55%);
+    border-radius: 24px;
+    padding: 40px 30px;
+    max-width: 400px;
+    width: 100%;
+    box-shadow:
+      0 20px 50px rgba(219, 39, 119, 0.22),
+      0 2px 10px rgba(219, 39, 119, 0.10),
+      0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+    text-align: center;
+    animation: cardIn 0.7s cubic-bezier(0.19, 1, 0.22, 1);
+    transform-style: preserve-3d;
+  }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(28px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* step transition wrapper */
+  .step {
+    animation: stepIn 0.55s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  @keyframes stepIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .step-out {
+    animation: stepOut 0.28s ease forwards;
+  }
+  @keyframes stepOut {
+    to { opacity: 0; transform: translateY(-10px) scale(0.985); }
+  }
+
+  h1 {
+    font-family: 'Playfair Display', 'Georgia', serif;
+    color: #b5174e;
+    font-weight: 700;
+    font-size: 27px;
+    margin-bottom: 24px;
+    line-height: 1.4;
+    letter-spacing: 0.2px;
+  }
+
+  /* ---------- Envelope (step 1) ---------- */
+  .envelope-wrap {
+    perspective: 900px;
+    margin: 0 auto 26px;
+    width: 130px;
+    height: 92px;
+    position: relative;
+  }
+  .envelope {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .env-body {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, #ffd7e3, #ffb6c9);
+    border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(219, 39, 119, 0.28);
+  }
+  .env-flap {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 52%;
+    background: linear-gradient(160deg, #ff9db8, #f76e93);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top center;
+    transform: rotateX(0deg);
+    animation: flapOpen 2.6s ease-in-out 0.4s infinite;
+    border-radius: 8px 8px 0 0;
+  }
+  @keyframes flapOpen {
+    0%, 18% { transform: rotateX(0deg); }
+    40%, 60% { transform: rotateX(178deg); }
+    82%, 100% { transform: rotateX(0deg); }
+  }
+  .env-heart {
+    position: absolute;
+    top: 58%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 22px;
+    animation: heartPop 2.6s ease-in-out 0.4s infinite;
+    filter: drop-shadow(0 2px 4px rgba(219, 39, 119, 0.4));
+  }
+  @keyframes heartPop {
+    0%, 40% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+    55% { transform: translate(-50%, -60%) scale(1.15); opacity: 1; }
+    65% { transform: translate(-50%, -55%) scale(1); opacity: 1; }
+    82%, 100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  }
+
+  .sparkle-emoji {
+    display: inline-block;
+    animation: sparkleWiggle 3s ease-in-out infinite;
+  }
+  .sparkle-emoji.right { animation-delay: 0.4s; }
+  @keyframes sparkleWiggle {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-12deg) scale(1.1); }
+    50% { transform: rotate(0deg) scale(1); }
+    75% { transform: rotate(12deg) scale(1.1); }
+  }
+
+  /* ---------- Buttons with ripple + glow ---------- */
+  .btn-yes, .btn-next {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #e2477a, #c2185b);
+    background-size: 180% 180%;
+    color: white;
+    border: none;
+    padding: 16px;
+    width: 100%;
+    border-radius: 40px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 8px 20px rgba(214, 51, 108, 0.35);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, background-position 0.6s ease;
+    isolation: isolate;
+  }
+  .btn-next { font-size: 16px; }
+
+  .btn-yes::before, .btn-next::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 44px;
+    background: linear-gradient(135deg, #ff9db8, #d6336c, #ff9db8);
+    z-index: -1;
+    opacity: 0;
+    filter: blur(10px);
+    transition: opacity 0.35s ease;
+  }
+  .btn-yes:hover::before, .btn-next:not(:disabled):hover::before { opacity: 0.75; }
+
+  .btn-yes:hover, .btn-next:not(:disabled):hover {
+    transform: translateY(-2px) scale(1.02);
+    background-position: 100% 0;
+    box-shadow: 0 12px 26px rgba(214, 51, 108, 0.45);
+  }
+  .btn-yes:active, .btn-next:not(:disabled):active {
+    transform: translateY(0) scale(0.96);
+  }
+  .btn-yes.pulse {
+    animation: gentlePulse 2.4s ease-in-out infinite;
+  }
+  @keyframes gentlePulse {
+    0%, 100% { box-shadow: 0 8px 20px rgba(214, 51, 108, 0.35), 0 0 0 0 rgba(214, 51, 108, 0.35); }
+    50% { box-shadow: 0 8px 24px rgba(214, 51, 108, 0.45), 0 0 0 10px rgba(214, 51, 108, 0); }
+  }
+
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.55);
+    transform: scale(0);
+    animation: rippleAnim 0.6s ease-out;
+    pointer-events: none;
+  }
+  @keyframes rippleAnim {
+    to { transform: scale(2.6); opacity: 0; }
+  }
+
+  .btn-next:disabled { background: #f0b6cc; cursor: not-allowed; box-shadow: none; }
+  .btn-next:disabled::before { display: none; }
+
+  .label {
+    text-align: left;
+    color: #ad1457;
+    font-size: 15px;
+    margin: 18px 0 8px;
+    font-weight: bold;
+    opacity: 0;
+    animation: labelIn 0.5s ease forwards;
+  }
+  .label:nth-of-type(1) { animation-delay: 0.05s; }
+  @keyframes labelIn {
+    from { opacity: 0; transform: translateX(-6px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ---------- Calendar ---------- */
+  .calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    color: #c2185b;
+    font-weight: bold;
+  }
+  .cal-header span:first-child, .cal-header span:last-child {
+    cursor: pointer;
+    width: 26px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .cal-header span:first-child:hover, .cal-header span:last-child:hover {
+    background: #fbdce6;
+    transform: scale(1.15);
+  }
+  .day-name { font-size: 12px; color: #d6336c; text-align: center; padding: 4px 0; }
+  .day-cell {
+    padding: 8px 0;
+    font-size: 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #fdf0f3;
+    color: #444;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, box-shadow 0.2s;
+    opacity: 0;
+    animation: cellIn 0.4s ease forwards;
+  }
+  @keyframes cellIn {
+    from { opacity: 0; transform: scale(0.7); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .day-cell.empty { background: transparent; cursor: default; animation: none; opacity: 1; }
+  .day-cell:hover:not(.empty) { background: #f7c6d9; transform: translateY(-2px) scale(1.06); box-shadow: 0 4px 10px rgba(214, 51, 108, 0.25); }
+  .day-cell.selected {
+    background: linear-gradient(135deg, #e2477a, #c2185b);
+    color: white;
+    font-weight: bold;
+    box-shadow: 0 4px 14px rgba(194, 24, 91, 0.5);
+    animation: selectPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes selectPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+
+  .time-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .time-pill {
+    background: #fdf0f3;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 4px;
+    font-size: 12px;
+    cursor: pointer;
+    color: #444;
+    font-family: inherit;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .time-pill:hover { background: #f7c6d9; transform: translateY(-2px) scale(1.04); box-shadow: 0 4px 10px rgba(214, 51, 108, 0.22); }
+  .time-pill.selected {
+    background: linear-gradient(135deg, #e2477a, #c2185b);
+    color: white;
+    font-weight: bold;
+    box-shadow: 0 4px 14px rgba(194, 24, 91, 0.5);
+    animation: selectPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* ---------- Food cards ---------- */
+  .food-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .food-card {
+    background: #fdf0f3;
+    border-radius: 14px;
+    padding: 18px 10px;
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, box-shadow 0.25s, border-color 0.25s;
+    border: 2px solid transparent;
+    opacity: 0;
+    animation: cellIn 0.45s ease forwards;
+  }
+  .food-card:nth-child(1) { animation-delay: 0.05s; }
+  .food-card:nth-child(2) { animation-delay: 0.10s; }
+  .food-card:nth-child(3) { animation-delay: 0.15s; }
+  .food-card:nth-child(4) { animation-delay: 0.20s; }
+  .food-card:nth-child(5) { animation-delay: 0.25s; }
+  .food-card:nth-child(6) { animation-delay: 0.30s; }
+  .food-card:hover { background: #f7c6d9; transform: translateY(-4px) scale(1.03); box-shadow: 0 10px 20px rgba(214, 51, 108, 0.22); }
+  .food-card.selected {
+    border-color: #d6336c;
+    background: #f7c6d9;
+    box-shadow: 0 10px 22px rgba(214, 51, 108, 0.32);
+    animation: selectPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .food-emoji {
+    font-size: 32px;
+    display: block;
+    margin-bottom: 6px;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .food-card:hover .food-emoji { transform: scale(1.2) rotate(-6deg); }
+  .food-card.selected .food-emoji { transform: scale(1.15); }
+  .food-name { color: #444; font-size: 14px; }
+
+  /* ---------- Confirmation ---------- */
+  .yay {
+    font-family: 'Playfair Display', 'Georgia', serif;
+    color: #b5174e;
+    font-weight: 700;
+    font-size: 32px;
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: yayIn 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s forwards;
+  }
+  @keyframes yayIn {
+    0%   { opacity: 0; transform: scale(0.6) translateY(10px); }
+    60%  { opacity: 1; transform: scale(1.08) translateY(0); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .summary-box {
+    background: #fdf0f3;
+    background-image: radial-gradient(circle at 100% 0%, rgba(255, 182, 201, 0.5), transparent 60%);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 20px 0;
+    text-align: left;
+    box-shadow: 0 6px 20px rgba(214, 51, 108, 0.12) inset, 0 4px 14px rgba(214, 51, 108, 0.08);
+    opacity: 0;
+    animation: cellIn 0.5s ease 0.35s forwards;
+  }
+  .summary-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+    color: #333;
+    font-size: 16px;
+    opacity: 0;
+    animation: rowIn 0.45s ease forwards;
+  }
+  .summary-row:nth-child(1) { animation-delay: 0.5s; }
+  .summary-row:nth-child(2) { animation-delay: 0.62s; }
+  .summary-row:nth-child(3) { animation-delay: 0.74s; }
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .summary-row span:first-child { font-size: 18px; width: 22px; text-align: center; }
+
+  .caption {
+    font-family: 'Playfair Display', 'Georgia', serif;
+    color: #b5174e;
+    font-weight: 700;
+    font-size: 21px;
+    margin: 20px 0 10px;
+    opacity: 0;
+    animation: rowIn 0.5s ease 0.9s forwards;
+  }
+  .footnote {
+    color: #c2185b;
+    font-size: 12.5px;
+    font-style: italic;
+    opacity: 0;
+    margin-top: 10px;
+    line-height: 1.4;
+    animation: footIn 0.5s ease 1.1s forwards;
+  }
+  @keyframes footIn {
+    from { opacity: 0; }
+    to   { opacity: 0.65; }
+  }
+
+  .confetti-burst {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .hidden { display: none; }
+
+  @media (max-width: 420px) {
+    .card { padding: 32px 22px; }
+    h1 { font-size: 23px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient" id="ambient">
+  <div class="glow-orb o1"></div>
+  <div class="glow-orb o2"></div>
+  <div class="glow-orb o3"></div>
+</div>
+
+<div class="card">
+
+  <!-- Step 1: Ask -->
+  <div id="step1" class="step">
+    <div class="envelope-wrap">
+      <div class="envelope">
+        <div class="env-body"></div>
+        <div class="env-flap"></div>
+        <div class="env-heart">💌</div>
+      </div>
+    </div>
+    <h1><span class="sparkle-emoji">🌸</span> Will you go on a date with me? <span class="sparkle-emoji right">🌸</span></h1>
+    <button class="btn-yes pulse" onclick="goTo('step2', this)">YES ♥</button>
+  </div>
+
+  <!-- Step 2: Pick day & time -->
+  <div id="step2" class="hidden">
+    <h1>So... when are you free? 📅🐾</h1>
+    <div class="label">Pick a day</div>
+    <div class="cal-header">
+      <span>‹</span>
+      <span id="monthLabel">July 2026</span>
+      <span>›</span>
+    </div>
+    <div class="calendar" id="calendarGrid"></div>
+    <div class="label">What time?</div>
+    <div class="time-grid" id="timeGrid"></div>
+    <button class="btn-next" id="setDateBtn" disabled onclick="goTo('step3', this)">Set the date ♥</button>
+  </div>
+
+  <!-- Step 3: Food -->
+  <div id="step3" class="hidden">
+    <h1>What are we feeling? 🍽️✨</h1>
+    <div class="food-grid" id="foodGrid"></div>
+    <button class="btn-next" id="foodNextBtn" disabled onclick="goTo('step4', this)">Next ♥</button>
+  </div>
+
+  <!-- Step 4: Confirmation -->
+  <div id="step4" class="hidden">
+    <div class="yay">YAY!! 💕</div>
+    <div class="summary-box">
+      <div class="summary-row"><span>📅</span><span id="sumDay"></span></div>
+      <div class="summary-row"><span>⏰</span><span id="sumTime"></span></div>
+      <div class="summary-row"><span>🍽️</span><span id="sumFood"></span></div>
+    </div>
+    <div class="caption">I can't wait to see you! 🌷✨</div>
+    <div class="footnote">normal guys send texts, i made a website on Replit. i'm not like other guys xx)</div>
+  </div>
+
+</div>
+
+<script>
+  let selectedDay = null, selectedTime = null, selectedFood = null;
+
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Ambient floating particles (hearts + petals) ----------
+  function spawnParticles() {
+    if (prefersReducedMotion) return;
+    const ambient = document.getElementById('ambient');
+    const symbols = ['♥', '🌸', '✨', '💗'];
+    const count = window.innerWidth < 480 ? 10 : 16;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      const left = Math.random() * 100;
+      const duration = 12 + Math.random() * 10;
+      const delay = Math.random() * 18;
+      const size = 10 + Math.random() * 12;
+      const drift = (Math.random() * 60 - 30) + 'px';
+      p.style.left = left + 'vw';
+      p.style.fontSize = size + 'px';
+      p.style.animationDuration = duration + 's';
+      p.style.animationDelay = '-' + delay + 's';
+      p.style.setProperty('--drift', drift);
+      p.style.opacity = (0.4 + Math.random() * 0.5).toFixed(2);
+      ambient.appendChild(p);
+    }
+  }
+  spawnParticles();
+
+  // ---------- Button ripple effect ----------
+  function attachRipple(btn) {
+    btn.addEventListener('click', function (e) {
+      if (btn.disabled) return;
+      const rect = btn.getBoundingClientRect();
+      const ripple = document.createElement('span');
+      const size = Math.max(rect.width, rect.height);
+      ripple.className = 'ripple';
+      ripple.style.width = ripple.style.height = size + 'px';
+      const x = (e.clientX ?? rect.left + rect.width / 2) - rect.left - size / 2;
+      const y = (e.clientY ?? rect.top + rect.height / 2) - rect.top - size / 2;
+      ripple.style.left = x + 'px';
+      ripple.style.top = y + 'px';
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 650);
+    });
+  }
+  document.querySelectorAll('.btn-yes, .btn-next').forEach(attachRipple);
+
+  // ---------- Step transitions ----------
+  function goTo(step, triggerBtn) {
+    const current = document.querySelector('.card > div:not(.hidden)');
+    const next = document.getElementById(step);
+
+    if (triggerBtn) triggerBtn.classList.remove('pulse');
+
+    if (prefersReducedMotion || !current) {
+      document.querySelectorAll('.card > div').forEach(d => d.classList.add('hidden'));
+      next.classList.remove('hidden');
+      next.classList.add('step');
+      return;
+    }
+
+    current.classList.add('step-out');
+    setTimeout(() => {
+      document.querySelectorAll('.card > div').forEach(d => {
+        d.classList.add('hidden');
+        d.classList.remove('step-out');
+      });
+      next.classList.remove('hidden');
+      next.classList.add('step');
+      void next.offsetWidth; // restart animation
+    }, 260);
+  }
+
+  // Build calendar for July 2026
+  const calendarGrid = document.getElementById('calendarGrid');
+  const dayNames = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  dayNames.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'day-name';
+    el.textContent = d;
+    calendarGrid.appendChild(el);
+  });
+  // July 2026 starts on Wednesday (index 3 if Sun=0)
+  const firstDayOffset = 3;
+  const daysInMonth = 31;
+  for (let i = 0; i < firstDayOffset; i++) {
+    const el = document.createElement('div');
+    el.className = 'day-cell empty';
+    calendarGrid.appendChild(el);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const el = document.createElement('div');
+    el.className = 'day-cell';
+    el.textContent = d;
+    el.style.animationDelay = (d * 0.012) + 's';
+    el.onclick = () => {
+      document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedDay = d;
+      checkStep2();
+    };
+    calendarGrid.appendChild(el);
+  }
+
+  // Time slots
+  const times = ['12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','6:30 PM','7:00 PM','7:30 PM','8:00 PM','8:30 PM'];
+  const timeGrid = document.getElementById('timeGrid');
+  times.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'time-pill';
+    btn.textContent = t;
+    btn.onclick = () => {
+      document.querySelectorAll('.time-pill').forEach(p => p.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedTime = t;
+      checkStep2();
+    };
+    timeGrid.appendChild(btn);
+  });
+
+  function checkStep2() {
+    const btn = document.getElementById('setDateBtn');
+    const wasDisabled = btn.disabled;
+    btn.disabled = !(selectedDay && selectedTime);
+    if (wasDisabled && !btn.disabled) {
+      btn.classList.add('pulse');
+    }
+  }
+
+  // Food options
+  const foods = [
+    {emoji:'🍕', name:'Pizza'},
+    {emoji:'🍣', name:'Sushi'},
+    {emoji:'🍔', name:'Burgers'},
+    {emoji:'🍝', name:'Pasta'},
+    {emoji:'🌮', name:'Tacos'},
+    {emoji:'🍜', name:'Ramen'}
+  ];
+  const foodGrid = document.getElementById('foodGrid');
+  foods.forEach(f => {
+    const el = document.createElement('div');
+    el.className = 'food-card';
+    el.innerHTML = `<span class="food-emoji">${f.emoji}</span><span class="food-name">${f.name}</span>`;
+    el.onclick = () => {
+      document.querySelectorAll('.food-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedFood = f.name;
+      const btn = document.getElementById('foodNextBtn');
+      const wasDisabled = btn.disabled;
+      btn.disabled = false;
+      if (wasDisabled) btn.classList.add('pulse');
+    };
+    foodGrid.appendChild(el);
+  });
+
+  // Fill in summary when reaching step 4
+  const observer = new MutationObserver(() => {
+    if (!document.getElementById('step4').classList.contains('hidden')) {
+      document.getElementById('sumDay').textContent = `Saturday, July ${selectedDay}`;
+      document.getElementById('sumTime').textContent = selectedTime;
+      document.getElementById('sumFood').textContent = selectedFood;
+      launchHeartBurst();
+    }
+  });
+  observer.observe(document.getElementById('step4'), { attributes: true });
+
+  // ---------- Celebration heart burst on confirmation ----------
+  function launchHeartBurst() {
+    if (prefersReducedMotion) return;
+    const card = document.querySelector('.card');
+    const burst = document.createElement('div');
+    burst.className = 'confetti-burst';
+    card.appendChild(burst);
+    const symbols = ['💕', '💗', '✨', '🌸'];
+    for (let i = 0; i < 18; i++) {
+      const piece = document.createElement('span');
+      piece.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 60 + Math.random() * 90;
+      const x = Math.cos(angle) * distance;
+      const y = Math.sin(angle) * distance;
+      piece.style.cssText = `
+        position: absolute; left: 50%; top: 30%;
+        font-size: ${12 + Math.random() * 10}px;
+        transform: translate(-50%, -50%);
+        opacity: 1;
+        transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.9s ease;
+        pointer-events: none;
+      `;
+      burst.appendChild(piece);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          piece.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${Math.random()*360}deg)`;
+          piece.style.opacity = '0';
+        });
+      });
+    }
+    setTimeout(() => burst.remove(), 1000);
+  }
+</script>
+
+</body>
+</html>
